@@ -623,6 +623,7 @@
       const guestName = nameInput.value.trim();
       const guestPhone = phoneInput ? phoneInput.value.trim() : "";
       const attendeesCount = Number.parseInt(attendeesInput.value, 10) || 1;
+      const arrivalDate = form.querySelector('input[name="arrival_date"]:checked')?.value || "";
       const selectedEvents = Array.from(form.querySelectorAll('input[name="events"]:checked')).map(
         (el) => el.value
       );
@@ -696,13 +697,18 @@
               );
             }
 
-            // If station pickup was requested but no dedicated entry ID exists yet in Google Forms,
-            // prepend note tag so hosts see it directly in their Google Sheet.
-            let finalNote = guestNote;
+            // If arrival date or station pickup was selected/requested without a dedicated entry ID in Google Forms,
+            // prepend note tags so hosts see them directly in their Google Sheet.
+            const noteTags = [];
+            if (arrivalDate) {
+              noteTags.push(`[Arrival / Check-in: ${arrivalDate}]`);
+            }
             if (stationPickupRequested && !entries.stationPickup) {
-              finalNote = finalNote
-                ? `[Tatanagar Railway Station Pickup Requested]\n${finalNote}`
-                : `[Tatanagar Railway Station Pickup Requested]`;
+              noteTags.push(`[Tatanagar Railway Station Pickup Requested]`);
+            }
+            let finalNote = guestNote;
+            if (noteTags.length > 0) {
+              finalNote = finalNote ? `${noteTags.join("\n")}\n${finalNote}` : noteTags.join("\n");
             }
 
             if (entries.guestNote && finalNote) {
@@ -727,6 +733,7 @@
                 guestName,
                 guestPhone: guestPhone || "Not provided",
                 attendeesCount: String(attendeesCount),
+                arrivalDate: arrivalDate || "Not specified",
                 events: selectedEvents.join(", "),
                 hotelAssistance: hotelRequested ? "Requested" : "Not needed",
                 cabAssistance: cabRequested ? "Requested" : "Not needed",
@@ -761,6 +768,9 @@
 
         if (guestPhone) {
           summaryRows.push(renderSummaryRow("Phone / WhatsApp", guestPhone));
+        }
+        if (arrivalDate) {
+          summaryRows.push(renderSummaryRow("Arrival / Check-in", arrivalDate));
         }
 
         summaryRows.push(
