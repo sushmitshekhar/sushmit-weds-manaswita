@@ -470,9 +470,15 @@
     let lastSubmittedName = "";
 
     function updateGuestSuffix() {
-      if (!attendeesInput || !suffixEl) return;
-      const count = Number.parseInt(attendeesInput.value, 10);
-      suffixEl.textContent = count === 1 ? "Guest" : "Guests";
+      if (!attendeesInput) return;
+      const min = Number.parseInt(attendeesInput.min || "1", 10);
+      const max = Number.parseInt(attendeesInput.max || "10", 10);
+      const count = Number.parseInt(attendeesInput.value, 10) || min;
+      if (suffixEl) {
+        suffixEl.textContent = count === 1 ? "Guest" : "Guests";
+      }
+      if (decBtn) decBtn.disabled = count <= min;
+      if (incBtn) incBtn.disabled = count >= max;
     }
 
     function adjustAttendees(delta) {
@@ -497,24 +503,36 @@
       }
     }
 
+    function validatePhone() {
+      if (!phoneInput) return;
+      const raw = phoneInput.value.trim();
+      const digits = raw.replace(/\D/g, "");
+      if (raw.length === 0) {
+        phoneInput.setCustomValidity("Please enter your WhatsApp or phone number.");
+      } else if (digits.length < 7 || digits.length > 15) {
+        phoneInput.setCustomValidity("Please enter a valid phone number (7–15 digits).");
+      } else {
+        phoneInput.setCustomValidity("");
+      }
+    }
+
     function syncFieldValidity(input, forceShow = false) {
       if (!input || !input.checkValidity) return true;
       if (input === nameInput) validateTrimmedName();
+      if (input === phoneInput) validatePhone();
 
       const valid = input.checkValidity();
       const state = interactionState.get(input) || { blurred: false };
 
       if (!valid && (forceShow || state.blurred)) {
         input.setAttribute("aria-invalid", "true");
-        if (!supportsUserInvalid) {
-          input.classList.add("user-invalid-fallback");
-          input.classList.remove("user-valid-fallback");
-        }
+        input.classList.add("user-invalid-fallback");
+        input.classList.remove("user-valid-fallback");
       } else if (valid) {
         input.removeAttribute("aria-invalid");
-        if (!supportsUserInvalid) {
-          input.classList.remove("user-invalid-fallback");
-          if (state.blurred) input.classList.add("user-valid-fallback");
+        input.classList.remove("user-invalid-fallback");
+        if (!supportsUserInvalid && state.blurred) {
+          input.classList.add("user-valid-fallback");
         }
       }
       return valid;
@@ -547,7 +565,7 @@
       updateDanceText();
     }
 
-    const requiredInputs = [nameInput, attendeesInput].filter(Boolean);
+    const requiredInputs = [nameInput, phoneInput, attendeesInput].filter(Boolean);
 
     for (const input of requiredInputs) {
       input.addEventListener("blur", () => {
@@ -557,6 +575,7 @@
 
       input.addEventListener("input", () => {
         if (input === nameInput) validateTrimmedName();
+        if (input === phoneInput) validatePhone();
         if (input.checkValidity()) {
           input.removeAttribute("aria-invalid");
           input.classList.remove("user-invalid-fallback");
@@ -639,13 +658,9 @@
             if (entries.guestName) payload.append(entries.guestName, guestName);
             if (entries.guestPhone && guestPhone) payload.append(entries.guestPhone, guestPhone);
             if (entries.attendeesCount) payload.append(entries.attendeesCount, String(attendeesCount));
-            if (entries.events) {
-              if (selectedEvents.length) {
-                for (const ev of selectedEvents) {
-                  payload.append(entries.events, ev);
-                }
-              } else {
-                payload.append(entries.events, "None selected");
+            if (entries.events && selectedEvents.length) {
+              for (const ev of selectedEvents) {
+                payload.append(entries.events, ev);
               }
             }
             if (entries.hotelAssistance) {
@@ -672,7 +687,7 @@
                   : "No — station pickup not required"
               );
             }
-            if (entries.readyToDance) {
+            if (entries.readyToDance && danceToggle) {
               payload.append(
                 entries.readyToDance,
                 readyToDance
