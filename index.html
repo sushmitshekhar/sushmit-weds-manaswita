@@ -935,6 +935,30 @@
               </div>
             </fieldset>
 
+            <!-- Ready to Dance Toggle -->
+            <div class="rounded-xl border border-gold-400/35 bg-[#FAF4ED] p-3.5 sm:p-4">
+              <label for="ready-to-dance" class="flex items-center justify-between gap-3 cursor-pointer">
+                <div>
+                  <span class="block text-xs font-semibold tracking-wider text-emerald-950 uppercase">
+                    Ready to Dance?
+                  </span>
+                  <span id="dance-status-text" class="mt-0.5 block text-xs text-ink-700 font-serif italic">
+                    Cheering warmly from the sidelines
+                  </span>
+                </div>
+                <div class="relative inline-flex items-center shrink-0">
+                  <input
+                    type="checkbox"
+                    id="ready-to-dance"
+                    name="ready_to_dance"
+                    value="yes"
+                    class="peer sr-only"
+                  >
+                  <div class="h-6 w-11 rounded-full bg-cream-300 transition-colors peer-checked:bg-emerald-800 peer-focus-visible:outline-2 peer-focus-visible:outline-gold-400 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"></div>
+                </div>
+              </label>
+            </div>
+
             <!-- Warm Note / Wishes -->
             <div>
               <label for="guest-note" class="block text-xs font-semibold tracking-wider text-emerald-950 uppercase">
