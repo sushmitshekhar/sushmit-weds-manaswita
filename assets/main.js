@@ -5,6 +5,126 @@
   const WEDDING_END_ISO = "2027-02-17T02:00:00+05:30";
 
   /**
+   * Lightweight visitor & interaction telemetry sent to /api/track (Vercel Serverless Logger).
+   */
+  const TRACKING_SESSION_ID = (() => {
+    try {
+      const existing = sessionStorage.getItem("invite_session_id");
+      if (existing) return existing;
+      const created =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `s_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      sessionStorage.setItem("invite_session_id", created);
+      return created;
+    } catch {
+      return `s_${Date.now().toString(36)}`;
+    }
+  })();
+
+  function getInviteUrlMeta() {
+    const params = new URLSearchParams(window.location.search);
+    const guestTag = (
+      params.get("guest") ||
+      params.get("to") ||
+      params.get("invite") ||
+      ""
+    ).trim();
+    const via = (
+      params.get("via") ||
+      params.get("utm_source") ||
+      params.get("from") ||
+      ""
+    ).trim();
+    return { guestTag, via };
+  }
+
+  function trackVisitorEvent(eventType, details) {
+    if (window.location.protocol === "file:") return;
+    try {
+      const { guestTag, via } = getInviteUrlMeta();
+      const tz =
+        typeof Intl !== "undefined"
+          ? Intl.DateTimeFormat().resolvedOptions().timeZone || ""
+          : "";
+      const conn =
+        navigator.connection && navigator.connection.effectiveType
+          ? navigator.connection.effectiveType
+          : "";
+
+      const payload = JSON.stringify({
+        eventType,
+        sessionId: TRACKING_SESSION_ID,
+        guestTag,
+        via,
+        referrer: document.referrer || "",
+        pageUrl: window.location.href,
+        screen: `${window.screen?.width || 0}x${window.screen?.height || 0}`,
+        viewport: `${window.innerWidth || 0}x${window.innerHeight || 0}`,
+        language: navigator.language || "",
+        timezone: tz,
+        connection: conn,
+        details: details || undefined,
+      });
+
+      if (navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: "application/json" });
+        if (navigator.sendBeacon("/api/track", blob)) return;
+      }
+
+      fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Never disrupt guest experience
+    }
+  }
+
+  function initVisitorTracking() {
+    trackVisitorEvent("page_view");
+
+    // Pre-fill RSVP name if guest opened a personalized ?guest= link
+    const { guestTag } = getInviteUrlMeta();
+    const nameInput = document.getElementById("guest-name");
+    if (guestTag && nameInput && !nameInput.value) {
+      nameInput.value = guestTag;
+    }
+
+    // Track Google Maps direction clicks
+    document.querySelectorAll('a[href*="google.com/maps"]').forEach((link) => {
+      link.addEventListener("click", () => {
+        trackVisitorEvent("map_click", {
+          label: link.textContent?.trim() || "Google Maps",
+          href: link.href,
+        });
+      });
+    });
+
+    // Track first view of major sections
+    if ("IntersectionObserver" in window) {
+      const seenSections = new Set();
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting && entry.target.id && !seenSections.has(entry.target.id)) {
+              seenSections.add(entry.target.id);
+              trackVisitorEvent("section_view", { section: entry.target.id });
+            }
+          }
+        },
+        { threshold: 0.35 }
+      );
+      ["invitation", "families", "events", "countdown-section", "travel", "rsvp"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      });
+    }
+  }
+
+  /**
    * Live vanilla JavaScript countdown timer to February 16, 2027 (IST).
    */
   function initCountdown() {
@@ -111,6 +231,7 @@
 
       isOpen = true;
       stage.classList.add("is-open");
+      trackVisitorEvent("envelope_opened");
 
       if (tapBtnText) {
         tapBtnText.textContent = "Invitation Unsealed";
@@ -635,6 +756,19 @@
 
       lastSubmittedName = guestName;
 
+      // Log full RSVP backup to /api/track alongside Google Forms
+      trackVisitorEvent("rsvp_submitted", {
+        guestName,
+        guestPhone,
+        attendeesCount,
+        arrivalDate: arrivalDate || "Not specified",
+        hotelRequested,
+        cabRequested,
+        stationPickupRequested,
+        readyToDance,
+        guestNote,
+      });
+
       // Provide visual loading state on submit button
       const submitBtn = document.getElementById("rsvp-submit-btn");
       const originalBtnHtml = submitBtn ? submitBtn.innerHTML : "";
@@ -820,6 +954,7 @@
 
     if (downloadIcsBtn) {
       downloadIcsBtn.addEventListener("click", () => {
+        trackVisitorEvent("ics_download");
         downloadWeddingCalendar(lastSubmittedName);
       });
     }
@@ -828,6 +963,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    initVisitorTracking();
     initEnvelope();
     initScrollStory();
     initCountdown();
