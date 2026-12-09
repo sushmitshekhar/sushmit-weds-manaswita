@@ -482,7 +482,7 @@
     const location = "Beldhi Golf Course, Northern Town, Bistupur, Jamshedpur, Jharkhand 831001";
     const description =
       `Wedding Celebrations of Sushmit & Manaswita (15–16 February 2027).\n` +
-      `• Feb 15: Sangeet & Ring Ceremony (7:00 PM onwards, F Road, Sonari West)\n` +
+      `• Feb 15: Sangeet & Ring Ceremony (7:00 PM onwards, Akino (Luxury Stay) Boutique Hotel, Bistupur)\n` +
       `• Feb 16: Haldi (10:00 AM onwards, F Road, Sonari West)\n` +
       `• Feb 16: The Wedding Ceremony & Reception (7:00 PM onwards, 8:00 PM Baraat at Beldhi Golf Course, Jamshedpur)\n` +
       `With warm blessings from Chandra Shekhar Prasad, Indira Dutta, Bhaskar Datta, Rama Sutradhar Datta & Families.` +
